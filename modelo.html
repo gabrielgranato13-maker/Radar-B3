@@ -1,0 +1,36 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar B3</title><style>
+:root{--bg:#f6f7f5;--card:#fff;--tx:#18211d;--mut:#66726c;--lin:#e2e6e3;--ac:#0f6b4f;--neg:#b3392f}
+@media(prefers-color-scheme:dark){:root{--bg:#111513;--card:#191f1c;--tx:#e7ece9;--mut:#9aa6a0;--lin:#2b332f;--ac:#4cc79c;--neg:#f08a80}}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 16px}
+h1{margin:0}p{color:var(--mut)}nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button,input{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--lin);background:var(--card);color:var(--tx)}
+button.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+.t{overflow-x:auto;background:var(--card);border:1px solid var(--lin);border-radius:10px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--lin);white-space:nowrap}th{cursor:pointer;color:var(--mut);font-size:13px}
+th:first-child,td:first-child{text-align:left;font-weight:600}.pos{color:var(--ac)}.neg{color:var(--neg)}</style></head><body><main>
+<h1>Radar B3</h1><p>Atualizado em __DATA__ (Brasília) · Fonte: Fundamentus</p>
+<nav><button data-a="g">Graham</button><button data-a="b">Bazin</button><button data-a="m">Greenblatt</button><button data-a="t">Passam em tudo</button><input id="q" placeholder="Buscar código"></nav>
+<p id="ex"></p><div class="t"><table><thead></thead><tbody></tbody></table></div>
+<p>Ferramenta de triagem, não é recomendação de compra ou venda. Confira os balanços antes de decidir.</p></main><script>
+const D=__DADOS__;
+const R=v=>v==null?"–":"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const P=v=>v==null?"–":(v*100).toFixed(1).replace(".",",")+"%";
+const N=v=>v==null?"–":v.toLocaleString("pt-BR",{maximumFractionDigits:2});
+const base=[["Ação","papel",x=>x],["Preço","cotacao",R]];
+const A={
+g:{ex:"Preço justo = √(22,5 × LPA × VPA). Margem positiva: preço abaixo do justo.",f:x=>x.margem_graham>0,s:["margem_graham",-1],c:[["Preço justo","graham",R],["Margem","margem_graham",P,1],["P/L","pl",N],["P/VP","pvp",N]]},
+b:{ex:"Preço teto = dividendos dos últimos 12 meses ÷ 6%. Filtra também dívida bruta/patrimônio até 1 e lucro positivo.",f:x=>x.bazin_ok,s:["margem_bazin",-1],c:[["Preço teto","bazin",R],["Margem","margem_bazin",P,1],["Div. yield","dy",P],["Dív./Patrim.","divpat",N]]},
+m:{ex:"Fórmula Mágica: soma das posições em EV/EBIT (menor é melhor) e ROIC (maior é melhor). Sem financeiras e utilidades.",f:x=>x.magic,s:["magic",1],c:[["Posição","magic",N],["EV/EBIT","evebit",N],["ROIC","roic",P]]},
+t:{ex:"Abaixo do preço justo de Graham, aprovadas em Bazin e entre as 50 primeiras de Greenblatt.",f:x=>x.margem_graham>0&&x.bazin_ok&&x.magic&&x.magic<=50,s:["magic",1],c:[["Margem Graham","margem_graham",P,1],["Margem Bazin","margem_bazin",P,1],["Posição Greenblatt","magic",N]]}};
+let a="g",s=A.g.s;
+function draw(){const m=A[a],cols=base.concat(m.c),q=document.getElementById("q").value.toUpperCase();
+document.getElementById("ex").textContent=m.ex;
+document.querySelectorAll("button").forEach(b=>b.className=b.dataset.a==a?"on":"");
+const L=D.filter(x=>q?x.papel.includes(q):m.f(x)).sort((x,y)=>{const i=x[s[0]],j=y[s[0]];if(i==null)return 1;if(j==null)return -1;return(i>j?1:i<j?-1:0)*s[1]});
+document.querySelector("thead").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c[1]}">${c[0]}</th>`).join("")+"</tr>";
+document.querySelector("tbody").innerHTML=L.map(x=>"<tr>"+cols.map(c=>`<td class="${c[3]?(x[c[1]]>0?"pos":"neg"):""}">${c[2](x[c[1]])}</td>`).join("")+"</tr>").join("")||`<tr><td colspan="${cols.length}">Nenhuma ação encontrada.</td></tr>`;
+document.querySelectorAll("th").forEach(h=>h.onclick=()=>{s=[h.dataset.k,s[0]==h.dataset.k?-s[1]:1];draw()})}
+document.querySelectorAll("button").forEach(b=>b.onclick=()=>{a=b.dataset.a;s=A[a].s;draw()});
+document.getElementById("q").oninput=draw;draw();
+</script></body></html>
